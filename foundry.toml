@@ -2,16 +2,17 @@
 libs = ["lib"]
 names = true
 sizes = true
-via_ir = true
+via_ir = false
 optimizer = true
 optimizer_runs = 999999
-bytecode_hash = "none"
 evm_version = "paris"
 
-[profile.default.invariant]
-runs = 1024
-depth = 32
-fail_on_revert = true
+[profile.default.symbolic]
+solver = "z3"
+timeout = 30
+max_depth = 10000
+max_paths = 1024
+max_solver_queries = 10000
 
 [profile.default.fmt]
 wrap_comments = true
