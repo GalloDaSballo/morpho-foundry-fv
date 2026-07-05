@@ -14,6 +14,16 @@ contract CryticToFoundry is Test, TargetFunctions, FoundryAsserts {
     function setUp() public {
         setup();
 
+        // Expose only the three targets needed to reach a borrow, all pinned to the fixed
+        // concrete market from `Setup` (so no target makes an unresolved symbolic-address
+        // call that would force `--symbolic` back to concrete fuzzing). The symbolic
+        // invariant engine must itself assemble a supply -> supplyCollateral -> borrow
+        // sequence to trip `invariant_hasBorrowed`.
+        bytes4[] memory selectors = new bytes4[](3);
+        selectors[0] = this.morpho_supply.selector;
+        selectors[1] = this.morpho_supplyCollateral.selector;
+        selectors[2] = this.morpho_borrow.selector;
+        targetSelector(FuzzSelector({addr: address(this), selectors: selectors}));
         targetContract(address(this));
     }
 

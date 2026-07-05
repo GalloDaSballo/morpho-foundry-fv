@@ -25,8 +25,14 @@ abstract contract MorphoTargets is
         morpho.accrueInterest(marketParams);
     }
 
-    function morpho_borrow(MarketParams memory marketParams, uint256 assets, uint256 shares, address onBehalf, address receiver) public asActor {
-        morpho.borrow(marketParams, assets, shares, onBehalf, receiver);
+    /// @dev Borrow against the fixed, concrete market from `Setup`. Only `assets` stays
+    /// symbolic: the market (and therefore every address `borrow` calls into) is fully
+    /// resolved, so `forge test --symbolic` explores the borrow path symbolically instead
+    /// of falling back to concrete fuzzing on an unresolved token/oracle/IRM address.
+    /// The other ABI params are ignored on purpose to preserve the generated selector.
+    function morpho_borrow(MarketParams memory, uint256 assets, uint256, address, address) public asActor {
+        address actor = _getActor();
+        morpho.borrow(marketParams, assets, 0, actor, actor);
         hasBorrowed = true; // Toggled iff success above
     }
 
@@ -74,12 +80,18 @@ abstract contract MorphoTargets is
         morpho.setOwner(newOwner);
     }
 
-    function morpho_supply(MarketParams memory marketParams, uint256 assets, uint256 shares, address onBehalf, bytes memory data) public asActor {
-        morpho.supply(marketParams, assets, shares, onBehalf, data);
+    /// @dev Supply liquidity to the fixed concrete market (only `assets` symbolic), so the
+    /// symbolic invariant engine can build the supply -> supplyCollateral -> borrow sequence
+    /// itself instead of it being pre-baked in `Setup`. Market pinned => no symbolic-address
+    /// fallback. Signature preserved to keep the generated selector.
+    function morpho_supply(MarketParams memory, uint256 assets, uint256, address, bytes memory) public asActor {
+        address actor = _getActor();
+        morpho.supply(marketParams, assets, 0, actor, hex"");
     }
 
-    function morpho_supplyCollateral(MarketParams memory marketParams, uint256 assets, address onBehalf, bytes memory data) public asActor {
-        morpho.supplyCollateral(marketParams, assets, onBehalf, data);
+    function morpho_supplyCollateral(MarketParams memory, uint256 assets, address, bytes memory) public asActor {
+        address actor = _getActor();
+        morpho.supplyCollateral(marketParams, assets, actor, hex"");
     }
 
     function morpho_withdraw(MarketParams memory marketParams, uint256 assets, uint256 shares, address onBehalf, address receiver) public asActor {

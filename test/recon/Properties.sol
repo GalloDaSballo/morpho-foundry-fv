@@ -11,7 +11,11 @@ abstract contract Properties is BeforeAfter, Asserts {
 
     /// CUSTOM PROPERTIES - Add your own properties functions here ///
 
-    // forge-config: default.symbolic.invariant_depth = 40000
+    // A single borrow against the pre-provisioned market from `Setup` trips this canary,
+    // so the default symbolic invariant depth is plenty. (An inline `forge-config` depth
+    // directive is NOT honored here because this function is inherited by CryticToFoundry
+    // rather than declared on it; set the depth via foundry.toml's [profile.*.symbolic]
+    // section or `forge test --symbolic --symbolic-invariant-depth <N>` if you need to.)
     function invariant_hasBorrowed() public {
         t(!hasBorrowed, "Never borrowed");
     }
